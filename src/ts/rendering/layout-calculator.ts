@@ -14,9 +14,12 @@ export class TokenLayoutCalculator {
         expression: (context, token, scale) => TOKENS.Expression.Evaluate.bind(this)(context, token, scale),
         fraction: (context, token, scale) => TOKENS.Fraction.Evaluate.bind(this)(context, token, scale),
         square_root: (context, token, scale) => TOKENS.SquareRoot.Evaluate.bind(this)(context, token, scale),
+        sum: (context, token, scale) => TOKENS.Sum.Evaluate.bind(this)(context, token, scale),
+        plus_minus: (context, token, scale) => TOKENS.PlusMinus.Evaluate.bind(this)(context, token, scale),
+        product: (context, token, scale) => TOKENS.Product.Evaluate.bind(this)(context, token, scale),
     };
 
-    constructor() {}
+    constructor() { }
 
     EvaluateSingleTokenBounds(context: CanvasRenderingContext2D, token: Token, scale = 1): void {
         if (!this.tokenBounds[token.type]) {

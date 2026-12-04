@@ -617,6 +617,94 @@ button {
     height: 100%;
 }
 
+.solve2d-widget {
+    width: 310px;
+    padding: 15px;
+    border: 1px solid #3a3d4b;
+    border-radius: 9px;
+    color: #e8e9f1;
+    background: #232530;
+    box-shadow: 0 12px 30px #0007;
+    font-family: "DM Sans", sans-serif;
+}
+
+.solve2d-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.solve2d-description {
+    margin: 6px 0 12px;
+    color: #a7a9b5;
+    font-size: 11px;
+}
+
+.solve2d-fields {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+}
+
+.solve2d-field {
+    display: grid;
+    gap: 5px;
+    color: #c9cbe0;
+    font-size: 11px;
+}
+
+.solve2d-field input {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 8px;
+    border: 1px solid #414452;
+    border-radius: 5px;
+    outline: none;
+    color: #f2f2f7;
+    background: #171922;
+    font: 12px "DM Mono", monospace;
+}
+
+.solve2d-field input:focus {
+    border-color: #8d80ef;
+}
+
+.solve2d-error {
+    margin: 10px 0 0;
+    color: #ff9a9a;
+    font-size: 11px;
+}
+
+.solve2d-error[hidden] {
+    display: none;
+}
+
+.solve2d-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 13px;
+}
+
+.solve2d-actions button {
+    padding: 6px 10px;
+    border: 1px solid #414452;
+    border-radius: 5px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.solve2d-cancel {
+    color: #d0d1dc;
+    background: #2b2d38;
+}
+
+.solve2d-submit {
+    border-color: #7669e8 !important;
+    color: #fff;
+    background: #7669e8;
+}
+
 .editor-statusbar {
     display: flex;
     flex: 0 0 29px;

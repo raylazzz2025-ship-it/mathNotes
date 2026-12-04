@@ -23,7 +23,7 @@ export class CanvasDrawer {
         context.stroke();
     }
 
-    static DrawSVG(
+    static FillSVG(
         context: CanvasRenderingContext2D,
         pathData: string,
         originalSize: Vec2D,
@@ -39,6 +39,31 @@ export class CanvasDrawer {
         context.scale(scale.x, scale.y);
 
         context.fill(path);
+
+        context.restore();
+    }
+
+    static DrawSVG(
+        context: CanvasRenderingContext2D,
+        pathData: string,
+        originalSize: Vec2D,
+        position: Vec2D,
+        size: Vec2D,
+        color: string,
+        lineWidth: number,
+    ): void {
+        const sourcePath = new Path2D(pathData);
+        const scale = new Vec2D(size.x / originalSize.x, size.y / originalSize.y);
+        const path = new Path2D();
+        path.addPath(sourcePath, new DOMMatrix([scale.x, 0, 0, scale.y, 0, 0]));
+
+        context.save();
+
+        context.translate(position.x, position.y);
+
+        context.strokeStyle = color;
+        context.lineWidth = lineWidth;
+        context.stroke(path);
 
         context.restore();
     }

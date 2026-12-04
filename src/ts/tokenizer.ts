@@ -89,7 +89,11 @@ export default class Tokenizer {
             new Operation(1, [-1, 1], "product", "*"),
             new Operation(0, [-1, 1], "variable", "_"),
         ];
-        this.structures = [new Operation(0, [1], "square_root", "sqrt")];
+        this.structures = [
+            new Operation(0, [1], "square_root", "sqrt"),
+            new Operation(0, [1, 1, 1], "sum", "sum"),
+            new Operation(0, [], "plus_minus", "pmus")
+        ];
         this.symbols = {
             alpha: "α",
             Alpha: "Α",

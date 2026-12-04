@@ -12,10 +12,10 @@ export interface RenderConfig {
 
 export interface TokenHandler {
     numericData: { [key: string]: number };
-    stringData: { [key: string]: string };
+    anyTypeData: { [key: string]: any };
 
     Evaluate: (this: TokenLayoutCalculator, context: CanvasRenderingContext2D, token: Token, scale: number) => void;
-    Render: (this: Renderer, token: Token, context: CanvasRenderingContext2D, position: Vec2D, scale: number) => void;
+    Render: (this: Renderer, token: Token, context: CanvasRenderingContext2D, position: Vec2D, scale: number, additionalData: { [key: string]: any }) => void;
 }
 
 export type TokenRenderer = (token: Token, context: CanvasRenderingContext2D, position: Vec2D, scale: number) => void;

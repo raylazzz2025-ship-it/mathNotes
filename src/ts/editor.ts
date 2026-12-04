@@ -1,8 +1,11 @@
 import * as monaco from "monaco-editor/editor/editor.api.js";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
+import "monaco-editor/editor/contrib/suggest/browser/suggestController.js";
+import CreateQuadraticSolution from "./quadratic-solver";
 
 export default class Editor {
     private editor: monaco.editor.IStandaloneCodeEditor | null = null;
+    private solve2dWidget: monaco.editor.IContentWidget | null = null;
     private readonly onEdit: (content: string) => void;
 
     constructor(onEdit: (content: string) => void) {
@@ -138,6 +141,53 @@ export default class Editor {
                 ],
             },
         });
+
+        monaco.languages.registerCompletionItemProvider(languageId, {
+            provideCompletionItems(model, position) {
+                const word = model.getWordUntilPosition(position);
+
+                return {
+                    suggestions: [
+                        {
+                            label: "sum",
+                            kind: monaco.languages.CompletionItemKind.Function,
+                            insertText: "sum {n=$0} {} {}",
+                            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                            range: {
+                                startLineNumber: position.lineNumber,
+                                endLineNumber: position.lineNumber,
+                                startColumn: word.startColumn,
+                                endColumn: word.endColumn,
+                            },
+                        },
+                        {
+                            label: "sqrt",
+                            kind: monaco.languages.CompletionItemKind.Function,
+                            insertText: "sqrt {$0}",
+                            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                            range: {
+                                startLineNumber: position.lineNumber,
+                                endLineNumber: position.lineNumber,
+                                startColumn: word.startColumn,
+                                endColumn: word.endColumn,
+                            },
+                        },
+                        {
+                            label: "/solve2d",
+                            kind: monaco.languages.CompletionItemKind.Function,
+                            insertText: "solve2d",
+                            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                            range: {
+                                startLineNumber: position.lineNumber,
+                                endLineNumber: position.lineNumber,
+                                startColumn: word.startColumn,
+                                endColumn: word.endColumn,
+                            },
+                        }
+                    ],
+                };
+            },
+        });
     }
 
     private CreateEditor(container: HTMLElement): monaco.editor.IStandaloneCodeEditor {
@@ -183,6 +233,21 @@ export default class Editor {
             saveStatus.textContent = "Modifié";
             saveIndicator.classList.add("is-dirty");
             fileUnsaved.classList.add("is-visible");
+
+            if (this.solve2dWidget) {
+                editor.removeContentWidget(this.solve2dWidget);
+                this.solve2dWidget = null;
+            }
+
+            if (this.TryOpenSolve2dWidget(editor)) {
+                return;
+            }
+
+            const position = editor.getPosition();
+            const word = position && editor.getModel()?.getWordAtPosition(position);
+            if (word?.word === "sum" && position?.column === word.endColumn) {
+                editor.trigger("sum-completion", "editor.action.triggerSuggest", {});
+            }
         });
 
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
@@ -192,9 +257,173 @@ export default class Editor {
         });
     }
 
+    private TryOpenSolve2dWidget(editor: monaco.editor.IStandaloneCodeEditor): boolean {
+        const model = editor.getModel();
+        const position = editor.getPosition();
+        if (!model || !position || position.column !== model.getLineMaxColumn(position.lineNumber)) {
+            return false;
+        }
+
+        const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+        if (!/^\s*\/solve2d$/.test(linePrefix)) {
+            return false;
+        }
+
+        const commandRange = new monaco.Range(position.lineNumber, 1, position.lineNumber, position.column);
+        if (!editor.executeEdits("mathnotes.solve2d.command", [{ range: commandRange, text: "" }])) {
+            return false;
+        }
+
+        const anchor = new monaco.Position(position.lineNumber, 1);
+        editor.setPosition(anchor);
+        this.OpenSolve2dWidget(editor, anchor);
+        return true;
+    }
+
+    private OpenSolve2dWidget(editor: monaco.editor.IStandaloneCodeEditor, anchor: monaco.Position): void {
+        const form = document.createElement("form");
+        form.className = "solve2d-widget";
+        form.setAttribute("role", "dialog");
+        form.setAttribute("aria-label", "Solve a second-degree equation");
+        form.noValidate = true;
+
+        const title = document.createElement("h2");
+        title.className = "solve2d-title";
+        title.textContent = "Solve a second-degree equation";
+
+        const description = document.createElement("p");
+        description.className = "solve2d-description";
+        description.textContent = "Enter the coefficients for a * x^2 + b * x + c = 0";
+
+        const fields = document.createElement("div");
+        fields.className = "solve2d-fields";
+        const inputs: HTMLInputElement[] = [];
+
+        for (const coefficient of ["a", "b", "c"]) {
+            const label = document.createElement("label");
+            label.className = "solve2d-field";
+            label.textContent = coefficient;
+
+            const input = document.createElement("input");
+            input.type = "number";
+            input.step = "any";
+            input.required = true;
+            input.autocomplete = "off";
+            input.setAttribute("aria-label", `Coefficient ${coefficient}`);
+            label.append(input);
+            fields.append(label);
+            inputs.push(input);
+        }
+
+        const error = document.createElement("p");
+        error.className = "solve2d-error";
+        error.setAttribute("role", "alert");
+        error.hidden = true;
+
+        const actions = document.createElement("div");
+        actions.className = "solve2d-actions";
+
+        const cancel = document.createElement("button");
+        cancel.className = "solve2d-cancel";
+        cancel.type = "button";
+        cancel.textContent = "Cancel";
+
+        const solve = document.createElement("button");
+        solve.className = "solve2d-submit";
+        solve.type = "submit";
+        solve.textContent = "Solve";
+
+        actions.append(cancel, solve);
+        form.append(title, description, fields, error, actions);
+
+        const widget: monaco.editor.IContentWidget = {
+            getId: () => "mathnotes.solve2d",
+            getDomNode: () => form,
+            getPosition: () => ({
+                position: anchor,
+                preference: [
+                    monaco.editor.ContentWidgetPositionPreference.BELOW,
+                    monaco.editor.ContentWidgetPositionPreference.ABOVE,
+                ],
+            }),
+        };
+        this.solve2dWidget = widget;
+        editor.addContentWidget(widget);
+        editor.layoutContentWidget(widget);
+
+        const close = (): void => {
+            if (this.solve2dWidget === widget) {
+                editor.removeContentWidget(widget);
+                this.solve2dWidget = null;
+            }
+            editor.focus();
+        };
+
+        const showError = (message: string): void => {
+            error.textContent = message;
+            error.hidden = false;
+        };
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+
+            const [a, b, c] = inputs.map((input) => input.valueAsNumber);
+            let steps: string[];
+            try {
+                steps = CreateQuadraticSolution(a, b, c);
+            } catch (error) {
+                if (error instanceof RangeError) {
+                    showError(error.message);
+                    return;
+                }
+                throw error;
+            }
+
+            const model = editor.getModel();
+            if (!model || anchor.lineNumber > model.getLineCount()) {
+                showError("The insertion point is no longer available.");
+                return;
+            }
+
+            const insertionRange = new monaco.Range(
+                anchor.lineNumber,
+                anchor.column,
+                anchor.lineNumber,
+                anchor.column,
+            );
+            if (!editor.executeEdits("mathnotes.solve2d.result", [{ range: insertionRange, text: steps.join("\n") }])) {
+                showError("Could not insert the solution into the editor.");
+                return;
+            }
+
+            close();
+            const lastLine = steps[steps.length - 1];
+            editor.setPosition(new monaco.Position(anchor.lineNumber + steps.length - 1, lastLine.length + 1));
+            editor.focus();
+        });
+
+        cancel.addEventListener("click", close);
+        form.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                close();
+            }
+        });
+
+        requestAnimationFrame(() => {
+            if (this.solve2dWidget === widget) {
+                inputs[0].focus();
+            }
+        });
+    }
+
     private DisposeOnHotReload(): void {
         if (import.meta.hot) {
             import.meta.hot.dispose(() => {
+                if (this.solve2dWidget && this.editor) {
+                    this.editor.removeContentWidget(this.solve2dWidget);
+                    this.solve2dWidget = null;
+                }
                 this.editor?.dispose();
                 this.editor = null;
             });

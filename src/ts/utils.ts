@@ -11,6 +11,10 @@ export class Vec2D {
         return new Vec2D(this.x + other.x, this.y + other.y);
     }
 
+    Multiply(scalar: number): Vec2D {
+        return new Vec2D(this.x * scalar, this.y * scalar);
+    }
+
     Copy(): Vec2D {
         return new Vec2D(this.x, this.y);
     }

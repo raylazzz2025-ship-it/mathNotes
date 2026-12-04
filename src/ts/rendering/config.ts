@@ -1,9 +1,9 @@
 import type { RenderConfig } from "./types";
 
 const defaultRenderConfig: RenderConfig = {
-    fontSize: 30,
+    fontSize: 24,
     tokenSpacing: 4,
-    lineSpacing: 0,
+    lineSpacing: 10,
     debug: false,
 };
 

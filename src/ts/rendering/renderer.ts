@@ -7,19 +7,26 @@ import { Token } from "../tokenizer";
 
 export default class Renderer {
     private readonly tokenRenderers: Record<string, TokenRenderer> = {
-        word: (token, context, position, scale) => TOKENS.Text.Render.bind(this)(token, context, position, scale),
-        operator: (token, context, position, scale) => TOKENS.Text.Render.bind(this)(token, context, position, scale),
+        word: (token, context, position, scale) => TOKENS.Text.Render.bind(this)(token, context, position, scale, {}),
+        operator: (token, context, position, scale) => TOKENS.Text.Render.bind(this)(token, context, position, scale, {}),
         variable: (token, context, position, scale) =>
-            TOKENS.Variable.Render.bind(this)(token, context, position, scale),
+            TOKENS.Variable.Render.bind(this)(token, context, position, scale, {}),
         exponent: (token, context, position, scale) =>
-            TOKENS.Exponent.Render.bind(this)(token, context, position, scale),
+            TOKENS.Exponent.Render.bind(this)(token, context, position, scale, {}),
         expression: (token, context, position, scale) =>
-            TOKENS.Expression.Render.bind(this)(token, context, position, scale),
+            TOKENS.Expression.Render.bind(this)(token, context, position, scale, {}),
         fraction: (token, context, position, scale) =>
-            TOKENS.Fraction.Render.bind(this)(token, context, position, scale),
+            TOKENS.Fraction.Render.bind(this)(token, context, position, scale, {}),
         square_root: (token, context, position, scale) =>
-            TOKENS.SquareRoot.Render.bind(this)(token, context, position, scale),
-        empty: (token, context, position, scale) => TOKENS.Empty.Render.bind(this)(token, context, position, scale),
+            TOKENS.SquareRoot.Render.bind(this)(token, context, position, scale, {}),
+        sum: (token, context, position, scale) =>
+            TOKENS.Sum.Render.bind(this)(token, context, position, scale, {}),
+        plus_minus: (token, context, position, scale) =>
+            TOKENS.PlusMinus.Render.bind(this)(token, context, position, scale, { iconPath: "M 0 18 L 36 18 M 18 0 L 18 36 M 0 36 L 36 36" }),
+        empty: (token, context, position, scale) => TOKENS.Empty.Render.bind(this)(token, context, position, scale, {}),
+        product: (token, context, position, scale) => TOKENS.Product.Render.bind(this)(token, context, position, scale, {
+            iconPath: "M 36 0 L 0 36 M 0 0 L 36 36"
+        }),
     };
     private readonly layoutCalculator: TokenLayoutCalculator;
 
