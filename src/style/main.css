@@ -662,7 +662,9 @@ button {
     outline: none;
     color: #f2f2f7;
     background: #171922;
-    font: 12px "DM Mono", monospace;
+    font:
+        12px "DM Mono",
+        monospace;
 }
 
 .solve2d-field input:focus {
@@ -1009,4 +1011,8 @@ button {
     margin-right: 0.1em;
     padding-top: 2px;
     box-sizing: border-box;
+}
+
+#note-canvas {
+    border: 1px solid #ccc;
 }

@@ -1,4 +1,4 @@
-import { Bounds } from "./utils";
+import { Bounds } from "./tools/utils";
 
 export class Token {
     public type: string;
@@ -92,7 +92,8 @@ export default class Tokenizer {
         this.structures = [
             new Operation(0, [1], "square_root", "sqrt"),
             new Operation(0, [1, 1, 1], "sum", "sum"),
-            new Operation(0, [], "plus_minus", "pmus")
+            new Operation(0, [1, 1, 1], "integral", "integral"),
+            new Operation(0, [], "plus_minus", "pmus"),
         ];
         this.symbols = {
             alpha: "α",
@@ -119,11 +120,14 @@ export default class Tokenizer {
             Omega: "Ω",
             infinity: "∞",
             epsilon: "ε",
+            ">=": "≥",
+            "<=": "≤",
+            "!=": "≠",
         };
     }
 
     PushCurrentToken(token: Token, result: Token[]): void {
-        if (token.content.length > 0) {
+        if (token.content.length > 0 || (this.bracketsClosed.includes(token.tag) && token.tag.length > 0)) {
             result.push(token.Clone());
             token.Reset();
         }
@@ -135,14 +139,18 @@ export default class Tokenizer {
 
         let bracketOpened: string = "";
         let bracketCount: number = 0;
+        let characters = content.split("");
+        const maxOperatorLength = 2;
 
-        for (const char of content.split("")) {
+        charLoop: for (let index = 0; index < characters.length; index++) {
+            const char = characters[index];
+
             if (this.bracketsOpened.includes(char)) {
                 if (bracketCount === 0) {
                     this.PushCurrentToken(currentToken, result);
                     bracketOpened = char;
                     bracketCount++;
-                    continue;
+                    continue charLoop;
                 } else if (bracketOpened == char) {
                     bracketCount++;
                 }
@@ -158,7 +166,7 @@ export default class Tokenizer {
 
                         this.PushCurrentToken(currentToken, result);
 
-                        continue;
+                        continue charLoop;
                     }
                 }
             }
@@ -166,12 +174,19 @@ export default class Tokenizer {
             if (bracketCount === 0) {
                 if (this.separators.includes(char)) {
                     this.PushCurrentToken(currentToken, result);
-                    continue;
-                } else if (this.operators.includes(char)) {
-                    this.PushCurrentToken(currentToken, result);
+                    continue charLoop;
+                }
 
-                    result.push(new Token("operator", char));
-                    continue;
+                for (let opLength = maxOperatorLength; opLength > 0; opLength--) {
+                    const operatorCandidate = content.substring(index, index + opLength);
+                    if (this.operators.includes(operatorCandidate)) {
+                        this.PushCurrentToken(currentToken, result);
+                        currentToken.type = "operator";
+                        currentToken.content = operatorCandidate;
+                        this.PushCurrentToken(currentToken, result);
+                        index += opLength - 1;
+                        continue charLoop;
+                    }
                 }
             }
 
@@ -194,7 +209,7 @@ export default class Tokenizer {
 
     HandleSymbols(tokens: Token[]): void {
         for (const token of tokens) {
-            if (token.type === "word") {
+            if (token.type === "word" || token.type === "operator") {
                 const key = token.content as string;
                 if (this.symbols[key]) {
                     token.content = this.symbols[key];
@@ -283,8 +298,6 @@ export default class Tokenizer {
             separatedTokens = this.HandleExpressions(separatedTokens);
             separatedLines.push(separatedTokens);
         }
-
-        console.log(separatedLines);
 
         return separatedLines;
     }

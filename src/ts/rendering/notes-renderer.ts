@@ -1,14 +1,17 @@
-import type { TokenRenderer } from "./types";
 import TOKENS from "./token-handlers";
 import { TokenLayoutCalculator } from "./layout-calculator";
-import { Vec2D, Bounds } from "../utils";
-import defaultRenderConfig from "./config";
-import { Token } from "../tokenizer";
 
-export default class Renderer {
+import defaultRenderConfig from "../app/config";
+
+import type { TokenRenderer } from "../core/tools/types";
+import { Vec2D, Bounds } from "../core/tools/utils";
+import { Token } from "../core/tokenizer";
+
+export default class NotesRenderer {
     private readonly tokenRenderers: Record<string, TokenRenderer> = {
         word: (token, context, position, scale) => TOKENS.Text.Render.bind(this)(token, context, position, scale, {}),
-        operator: (token, context, position, scale) => TOKENS.Text.Render.bind(this)(token, context, position, scale, {}),
+        operator: (token, context, position, scale) =>
+            TOKENS.Text.Render.bind(this)(token, context, position, scale, {}),
         variable: (token, context, position, scale) =>
             TOKENS.Variable.Render.bind(this)(token, context, position, scale, {}),
         exponent: (token, context, position, scale) =>
@@ -19,19 +22,31 @@ export default class Renderer {
             TOKENS.Fraction.Render.bind(this)(token, context, position, scale, {}),
         square_root: (token, context, position, scale) =>
             TOKENS.SquareRoot.Render.bind(this)(token, context, position, scale, {}),
-        sum: (token, context, position, scale) =>
-            TOKENS.Sum.Render.bind(this)(token, context, position, scale, {}),
+        sum: (token, context, position, scale) => TOKENS.Sum.Render.bind(this)(token, context, position, scale, {}),
+        integral: (token, context, position, scale) =>
+            TOKENS.Integral.Render.bind(this)(token, context, position, scale, {}),
         plus_minus: (token, context, position, scale) =>
-            TOKENS.PlusMinus.Render.bind(this)(token, context, position, scale, { iconPath: "M 0 18 L 36 18 M 18 0 L 18 36 M 0 36 L 36 36" }),
+            TOKENS.PlusMinus.Render.bind(this)(token, context, position, scale, {
+                iconPath: "M 0 18 L 36 18 M 18 0 L 18 36 M 0 36 L 36 36",
+            }),
         empty: (token, context, position, scale) => TOKENS.Empty.Render.bind(this)(token, context, position, scale, {}),
-        product: (token, context, position, scale) => TOKENS.Product.Render.bind(this)(token, context, position, scale, {
-            iconPath: "M 36 0 L 0 36 M 0 0 L 36 36"
-        }),
+        product: (token, context, position, scale) =>
+            TOKENS.Product.Render.bind(this)(token, context, position, scale, {
+                iconPath: "M 36 0 L 0 36 M 0 0 L 36 36",
+            }),
     };
     private readonly layoutCalculator: TokenLayoutCalculator;
 
+    private canvas: HTMLCanvasElement | null = null;
+    private context: CanvasRenderingContext2D | null = null;
+
     constructor() {
         this.layoutCalculator = new TokenLayoutCalculator();
+    }
+
+    Initialize(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D): void {
+        this.canvas = canvas;
+        this.context = context;
     }
 
     RenderToken(token: Token, context: CanvasRenderingContext2D, position: Vec2D, scale: number = 1): void {
@@ -62,21 +77,21 @@ export default class Renderer {
         }
     }
 
-    Render(lines: Token[][], canvas: HTMLCanvasElement, context: CanvasRenderingContext2D): void {
-        context.clearRect(0, 0, canvas.width, canvas.height);
+    Render(lines: Token[][]): void {
+        this.context!.clearRect(0, 0, this.canvas!.width, this.canvas!.height);
 
         let lineBounds: Bounds[] = [];
         let linePosition = new Vec2D(0, 0);
 
         for (const lineTokens of lines) {
-            lineBounds.push(this.layoutCalculator.EvaluateTokenBounds(context, lineTokens));
+            lineBounds.push(this.layoutCalculator.EvaluateTokenBounds(this.context!, lineTokens));
         }
 
         for (let i = 0; i < lines.length; i++) {
             const lineTokens = lines[i];
 
             lineBounds[i].baseLine = linePosition.y + lineBounds[i].overBaseline;
-            this.RenderLine(lineTokens, context, lineBounds[i]);
+            this.RenderLine(lineTokens, this.context!, lineBounds[i]);
 
             linePosition.y += lineBounds[i].height + defaultRenderConfig.lineSpacing;
         }

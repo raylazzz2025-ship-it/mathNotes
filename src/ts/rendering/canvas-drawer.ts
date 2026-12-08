@@ -1,5 +1,5 @@
-import defaultRenderConfig from "./config";
-import { Vec2D } from "../utils";
+import defaultRenderConfig from "../app/config";
+import { Vec2D } from "../core/tools/utils";
 
 export class CanvasDrawer {
     static DrawText(
@@ -9,7 +9,7 @@ export class CanvasDrawer {
         color: string,
         size: number = defaultRenderConfig.fontSize,
     ): void {
-        context.font = `${size}px "Latin Modern"`;
+        context.font = `${size}px Arial`;
         context.fillStyle = color;
         context.fillText(text, position.x, position.y);
     }
@@ -29,6 +29,7 @@ export class CanvasDrawer {
         originalSize: Vec2D,
         position: Vec2D,
         size: Vec2D,
+        color: string = "#000000",
     ): void {
         const path = new Path2D(pathData);
         const scale = new Vec2D(size.x / originalSize.x, size.y / originalSize.y);
@@ -37,6 +38,7 @@ export class CanvasDrawer {
 
         context.translate(position.x, position.y);
         context.scale(scale.x, scale.y);
+        context.fillStyle = color;
 
         context.fill(path);
 

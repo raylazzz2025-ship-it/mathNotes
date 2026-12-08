@@ -1,20 +1,33 @@
-import Editor from "./editor";
-import Tokenizer from "./tokenizer";
-import Renderer from "./rendering/renderer";
+import Editor from "./app/editor";
+
+import Tokenizer from "./core/tokenizer";
+import MouseHandler from "./core/tools/mouse";
+import KeyboardHandler from "./core/tools/keyboard";
+import { Token } from "./core/tokenizer";
+
+import GeometryRenderer from "./rendering/geometry-renderer";
+import NotesRenderer from "./rendering/notes-renderer";
 
 class App {
     private editor: Editor;
     private tokenizer: Tokenizer;
-    private renderer: Renderer;
+
+    private notesRenderer: NotesRenderer;
+    private geometryRenderer: GeometryRenderer;
+    private mouseHandler: MouseHandler | null = null;
+    private keyboardHandler: KeyboardHandler = new KeyboardHandler();
 
     private noteDocumentElement: HTMLElement | null = null;
     private noteCanvas: HTMLCanvasElement | null = null;
     private noteContext: CanvasRenderingContext2D | null = null;
 
+    private tokenizedContent: Token[][] = [];
+
     constructor() {
-        this.editor = new Editor((content) => this.HandleEditorSave(content));
+        this.editor = new Editor((content) => this.HandleEditorChange(content));
         this.tokenizer = new Tokenizer();
-        this.renderer = new Renderer();
+        this.notesRenderer = new NotesRenderer();
+        this.geometryRenderer = new GeometryRenderer();
     }
 
     ResizeCanvas() {
@@ -27,20 +40,34 @@ class App {
     async Initialize() {
         this.noteDocumentElement = document.querySelector(".note-document");
         this.noteCanvas = document.querySelector("#note-canvas");
-
         this.noteContext = this.noteCanvas?.getContext("2d") || null;
 
-        await document.fonts.load(`30px "Latin Modern"`);
+        await document.fonts.load(`24px Arial`);
+
+        this.mouseHandler = new MouseHandler(this.noteCanvas!);
+        this.geometryRenderer.Initialize(this.mouseHandler, this.keyboardHandler, this.noteCanvas!);
 
         this.ResizeCanvas();
         window.addEventListener("resize", this.ResizeCanvas.bind(this));
 
+        this.notesRenderer.Initialize(this.noteCanvas!, this.noteContext!);
         this.editor.Initialize();
+
+        this.loop();
     }
 
-    private HandleEditorSave(content: string): void {
-        const tokenizedContent = this.tokenizer.Tokenize(content);
-        this.renderer.Render(tokenizedContent, this.noteCanvas!, this.noteContext!);
+    private Render(): void {
+        this.notesRenderer.Render(this.tokenizedContent);
+        this.geometryRenderer.Render(this.noteContext!);
+    }
+
+    private HandleEditorChange(content: string): void {
+        this.tokenizedContent = this.tokenizer.Tokenize(content);
+    }
+
+    private loop(): void {
+        this.Render();
+        requestAnimationFrame(this.loop.bind(this));
     }
 }
 

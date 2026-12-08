@@ -1,25 +1,28 @@
 import TOKENS from "./token-handlers";
-import { Bounds } from "../utils";
-import { Token } from "../tokenizer";
-import defaultRenderConfig from "./config";
+import { Bounds } from "../core/tools/utils";
+import { Token } from "../core/tokenizer";
+import defaultRenderConfig from "../app/config";
 
 export class TokenLayoutCalculator {
     readonly tokenBounds: Record<string, (context: CanvasRenderingContext2D, token: Token, scale: number) => void> = {
         word: (context, token, scale) => TOKENS.Text.Evaluate.bind(this)(context, token, scale),
         operator: (context, token, scale) => TOKENS.Text.Evaluate.bind(this)(context, token, scale),
-        empty: (context, token, scale) => TOKENS.Text.Evaluate.bind(this)(context, token, scale),
+        empty: (context, token, scale) => TOKENS.Empty.Evaluate.bind(this)(context, token, scale),
 
         variable: (context, token, scale) => TOKENS.Variable.Evaluate.bind(this)(context, token, scale),
         exponent: (context, token, scale) => TOKENS.Exponent.Evaluate.bind(this)(context, token, scale),
         expression: (context, token, scale) => TOKENS.Expression.Evaluate.bind(this)(context, token, scale),
         fraction: (context, token, scale) => TOKENS.Fraction.Evaluate.bind(this)(context, token, scale),
         square_root: (context, token, scale) => TOKENS.SquareRoot.Evaluate.bind(this)(context, token, scale),
+
         sum: (context, token, scale) => TOKENS.Sum.Evaluate.bind(this)(context, token, scale),
+        integral: (context, token, scale) => TOKENS.Integral.Evaluate.bind(this)(context, token, scale),
+
         plus_minus: (context, token, scale) => TOKENS.PlusMinus.Evaluate.bind(this)(context, token, scale),
         product: (context, token, scale) => TOKENS.Product.Evaluate.bind(this)(context, token, scale),
     };
 
-    constructor() { }
+    constructor() {}
 
     EvaluateSingleTokenBounds(context: CanvasRenderingContext2D, token: Token, scale = 1): void {
         if (!this.tokenBounds[token.type]) {

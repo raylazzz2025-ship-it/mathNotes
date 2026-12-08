@@ -1,7 +1,7 @@
 import * as monaco from "monaco-editor/editor/editor.api.js";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
 import "monaco-editor/editor/contrib/suggest/browser/suggestController.js";
-import CreateQuadraticSolution from "./quadratic-solver";
+import CreateQuadraticSolution from "../core/quadratic-solver";
 
 export default class Editor {
     private editor: monaco.editor.IStandaloneCodeEditor | null = null;
@@ -161,6 +161,18 @@ export default class Editor {
                             },
                         },
                         {
+                            label: "integral",
+                            kind: monaco.languages.CompletionItemKind.Function,
+                            insertText: "integral {$0} {} {dx}",
+                            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                            range: {
+                                startLineNumber: position.lineNumber,
+                                endLineNumber: position.lineNumber,
+                                startColumn: word.startColumn,
+                                endColumn: word.endColumn,
+                            },
+                        },
+                        {
                             label: "sqrt",
                             kind: monaco.languages.CompletionItemKind.Function,
                             insertText: "sqrt {$0}",
@@ -183,7 +195,7 @@ export default class Editor {
                                 startColumn: word.startColumn,
                                 endColumn: word.endColumn,
                             },
-                        }
+                        },
                     ],
                 };
             },
@@ -209,10 +221,7 @@ export default class Editor {
             scrollBeyondLastLine: false,
             tabSize: 4,
             theme: "mathnotes-dark",
-            value: [
-                "E_photon = h gamma = {h c} / lambda = h c sigma",
-                "E(e^-) = E_cinétique + E_potentiel = 1/2 m v^2 + {-e^2}/{4 pi epsilon_0 r} = - {m e^4}/{8 epsilon_0^2 h^2} 1/n^2",
-            ].join("\n"),
+            value: "",
             wordWrap: "on",
         });
     }
@@ -385,12 +394,7 @@ export default class Editor {
                 return;
             }
 
-            const insertionRange = new monaco.Range(
-                anchor.lineNumber,
-                anchor.column,
-                anchor.lineNumber,
-                anchor.column,
-            );
+            const insertionRange = new monaco.Range(anchor.lineNumber, anchor.column, anchor.lineNumber, anchor.column);
             if (!editor.executeEdits("mathnotes.solve2d.result", [{ range: insertionRange, text: steps.join("\n") }])) {
                 showError("Could not insert the solution into the editor.");
                 return;

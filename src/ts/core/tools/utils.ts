@@ -19,6 +19,10 @@ export class Vec2D {
         return new Vec2D(this.x, this.y);
     }
 
+    static Distance(a: Vec2D, b: Vec2D): number {
+        return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
+    }
+
     static Zero(): Vec2D {
         return new Vec2D(0, 0);
     }
