@@ -5,7 +5,7 @@ import defaultRenderConfig from "../app/config";
 
 import type { TokenRenderer } from "../core/tools/types";
 import { Vec2D, Bounds } from "../core/tools/utils";
-import { Token } from "../core/tokenizer";
+import Tokenizer, { Token } from "../core/tokenizer";
 
 export default class NotesRenderer {
     private readonly tokenRenderers: Record<string, TokenRenderer> = {
@@ -35,10 +35,12 @@ export default class NotesRenderer {
                 iconPath: "M 36 0 L 0 36 M 0 0 L 36 36",
             }),
     };
-    private readonly layoutCalculator: TokenLayoutCalculator;
 
     private canvas: HTMLCanvasElement | null = null;
     private context: CanvasRenderingContext2D | null = null;
+
+    public layoutCalculator: TokenLayoutCalculator;
+    public tokenizer: Tokenizer = new Tokenizer();
 
     constructor() {
         this.layoutCalculator = new TokenLayoutCalculator();
@@ -49,7 +51,7 @@ export default class NotesRenderer {
         this.context = context;
     }
 
-    RenderToken(token: Token, context: CanvasRenderingContext2D, position: Vec2D, scale: number = 1): void {
+    public RenderToken(token: Token, context: CanvasRenderingContext2D, position: Vec2D, scale: number = 1): void {
         if (!this.tokenRenderers[token.type]) {
             console.warn(`No renderer found for token type: ${token.type}`);
         } else {
@@ -67,17 +69,19 @@ export default class NotesRenderer {
         context.stroke();
     }
 
-    private RenderLine(lineTokens: Token[], context: CanvasRenderingContext2D, lineBounds: Bounds): void {
-        let tokenPosition = new Vec2D(0, lineBounds.baseLine);
+    public RenderLine(lineTokens: Token[], context: CanvasRenderingContext2D, lineBounds: Bounds, position: Vec2D = new Vec2D(0, 0)): void {
+        let tokenPosition = new Vec2D(position.x, position.y + lineBounds.baseLine);
 
         for (const token of lineTokens) {
-            this.RenderToken(token, context, tokenPosition);
+            this.RenderToken(token, context, tokenPosition, 2);
 
             tokenPosition.x += token.bounds.width + defaultRenderConfig.tokenSpacing;
         }
     }
 
-    Render(lines: Token[][]): void {
+    Render(content: string): void {
+        const lines = this.tokenizer.Tokenize(content);
+
         this.context!.clearRect(0, 0, this.canvas!.width, this.canvas!.height);
 
         let lineBounds: Bounds[] = [];

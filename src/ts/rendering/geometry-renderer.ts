@@ -1,8 +1,11 @@
 import type KeyboardHandler from "../core/tools/keyboard";
 import type MouseHandler from "../core/tools/mouse";
 
-import { Vec2D } from "../core/tools/utils";
+import NotesRenderer from "../rendering/notes-renderer";
+
+import { Bounds, Vec2D } from "../core/tools/utils";
 import CanvasContextualMenu from "./canvas-contextual-menu";
+import type { Token } from "../core/tokenizer";
 
 export abstract class GeometricObject {
     public id: string;
@@ -11,7 +14,84 @@ export abstract class GeometricObject {
         this.id = Math.random().toString(36).substring(2, 9);
     }
 
-    abstract Render(context: CanvasRenderingContext2D, hovered: boolean, selected: boolean): void;
+    abstract Render(notesRenderer: NotesRenderer, context: CanvasRenderingContext2D, hovered: boolean, selected: boolean): void;
+}
+
+export class Tag extends GeometricObject {
+    static registry: Set<Tag> = new Set();
+
+    public readonly text: string;
+    public position: Vec2D;
+
+    public tokenizedTag: Token[] | null = null;
+    public tagBounds: Bounds | null = null;
+
+    constructor(text: string, position: Vec2D) {
+        super();
+
+        this.text = text;
+        this.position = position;
+    }
+
+    Initialize(notesRenderer: NotesRenderer, context: CanvasRenderingContext2D): void {
+        this.tokenizedTag = notesRenderer.tokenizer.Tokenize(this.text)[0];
+        this.tagBounds = notesRenderer.layoutCalculator.EvaluateTokenBounds(context, this.tokenizedTag);
+
+        console.log(this.tagBounds);
+
+    }
+
+    override Render(notesRenderer: NotesRenderer, context: CanvasRenderingContext2D, hovered: boolean, selected: boolean): void {
+        if (!this.tokenizedTag || !this.tagBounds) return;
+        notesRenderer.RenderLine(this.tokenizedTag, context, this.tagBounds, this.position);
+
+        if (hovered) {
+            context.beginPath();
+            context.rect(
+                this.position.x,
+                this.position.y - this.tagBounds.overBaseline,
+                this.tagBounds.width,
+                this.tagBounds.height,
+            );
+            context.strokeStyle = "#0000FF";
+            context.lineWidth = 1;
+            context.stroke();
+        }
+
+    }
+}
+
+export class Angle extends GeometricObject {
+    static registry: Set<Angle> = new Set();
+
+    public point: Point;
+    public lineA: Line;
+    public lineB: Line;
+    public tag: Tag | null = null;
+
+    constructor(point: Point, lineA: Line, lineB: Line, tag: Tag | null = null) {
+        super();
+
+        this.point = point;
+        this.lineA = lineA;
+        this.lineB = lineB;
+    }
+
+    override Render(notesRenderer: NotesRenderer, context: CanvasRenderingContext2D, hovered: boolean, selected: boolean): void {
+        const otherPointA = this.lineA.pointA === this.point ? this.lineA.pointB : this.lineA.pointA;
+        const otherPointB = this.lineB.pointA === this.point ? this.lineB.pointB : this.lineB.pointA;
+        const angleA = Math.atan2(otherPointA.position.y - this.point.position.y, otherPointA.position.x - this.point.position.x);
+        const angleB = Math.atan2(otherPointB.position.y - this.point.position.y, otherPointB.position.x - this.point.position.x);
+        const angleDifference = (angleB - angleA + 2 * Math.PI) % (2 * Math.PI);
+        const startAngle = angleDifference <= Math.PI ? angleA : angleB;
+        const endAngle = startAngle + (angleDifference <= Math.PI ? angleDifference : 2 * Math.PI - angleDifference);
+
+        context.beginPath();
+        context.arc(this.point.position.x, this.point.position.y, 20, startAngle, endAngle);
+        context.strokeStyle = "#000000";
+        context.lineWidth = 2;
+        context.stroke();
+    }
 }
 
 export class Point extends GeometricObject {
@@ -20,6 +100,7 @@ export class Point extends GeometricObject {
 
     public position: Vec2D;
     public links: Set<Line> = new Set();
+    public angles: Set<Angle> = new Set();
 
     constructor(position: Vec2D) {
         super();
@@ -27,7 +108,7 @@ export class Point extends GeometricObject {
         this.position = position;
     }
 
-    override Render(context: CanvasRenderingContext2D, hovered: boolean, selected: boolean): void {
+    override Render(notesRenderer: NotesRenderer, context: CanvasRenderingContext2D, hovered: boolean, selected: boolean): void {
         const drawColor = selected ? "#0004ff" : "#ff0000";
 
         if (hovered || selected) {
@@ -58,7 +139,7 @@ export class Line extends GeometricObject {
         this.pointB = pointB;
     }
 
-    override Render(context: CanvasRenderingContext2D, hovered: boolean, selected: boolean): void {
+    override Render(notesRenderer: NotesRenderer, context: CanvasRenderingContext2D, hovered: boolean, selected: boolean): void {
         context.beginPath();
         context.moveTo(this.pointA.position.x, this.pointA.position.y);
         context.lineTo(this.pointB.position.x, this.pointB.position.y);
@@ -71,21 +152,25 @@ export class Line extends GeometricObject {
 export type EditingMode = "select" | "line";
 
 export default class GeometryRenderer {
+    private notesRenderer: NotesRenderer;
     private mouseHandler: MouseHandler | null = null;
     private keyboardHandler: KeyboardHandler | null = null;
 
     private contextualMenu: CanvasContextualMenu;
+
     private canvas: HTMLCanvasElement | null = null;
+    private context: CanvasRenderingContext2D | null = null;
+
     private mode: EditingMode = "select";
 
     private draggedPoint: Point | null = null;
     private selectedPoints: Set<Point> = new Set();
 
-    constructor() {
+    constructor(notesRenderer: NotesRenderer) {
+        this.notesRenderer = notesRenderer;
+
         this.contextualMenu = new CanvasContextualMenu();
 
-        this.AddPoint(new Vec2D(50, 50));
-        this.AddPoint(new Vec2D(200, 100));
     }
 
     AddPoint(position: Vec2D): Point {
@@ -110,6 +195,26 @@ export default class GeometryRenderer {
         return line;
     }
 
+    AddTag(text: string, position: Vec2D): Tag {
+        const tag = new Tag(text, position);
+        tag.Initialize(this.notesRenderer, this.context!);
+        Tag.registry.add(tag);
+
+        return tag;
+    }
+
+    addAngle(point: Point, lineA: Line, lineB: Line, tag: Tag | null = null): Angle | null {
+        if (!point.links.has(lineA) || !point.links.has(lineB)) return null;
+
+        const angle = new Angle(point, lineA, lineB, tag);
+
+        Angle.registry.add(angle);
+
+        point.angles.add(angle);
+
+        return angle;
+    }
+
     GetPointOnMousePosition(mousePosition: Vec2D): Point | null {
         for (const point of Point.registry) {
             const distance = Math.sqrt(
@@ -120,11 +225,15 @@ export default class GeometryRenderer {
         return null;
     }
 
-    Initialize(mouseHandler: MouseHandler, keyboardHandler: KeyboardHandler, canvas: HTMLCanvasElement): void {
+    Initialize(mouseHandler: MouseHandler, keyboardHandler: KeyboardHandler, canvas: HTMLCanvasElement, context: CanvasRenderingContext2D): void {
         this.contextualMenu.Initialize(canvas);
         this.mouseHandler = mouseHandler;
         this.keyboardHandler = keyboardHandler;
+
         this.canvas = canvas;
+        this.context = context;
+
+        this.notesRenderer.Initialize(canvas, context);
 
         this.mouseHandler.addMouseEventListener("mousedown", (position: Vec2D, event: MouseEvent) => {
             const point = this.GetPointOnMousePosition(position);
@@ -166,6 +275,17 @@ export default class GeometryRenderer {
                     };
                 }
 
+                if (this.selectedPoints.size === 1) {
+                    const point = Array.from(this.selectedPoints)[0];
+
+                    if (point.links.size === 2) {
+                        options["Ajouter un angle"] = () => {
+                            const lines = Array.from(point.links);
+                            this.addAngle(point, lines[0], lines[1]);
+                        };
+                    }
+                }
+
                 if (this.selectedPoints.size >= 2) {
                     options["Relier les points"] = () => {
                         const selectedPointsArray = Array.from(this.selectedPoints);
@@ -181,6 +301,8 @@ export default class GeometryRenderer {
 
                 this.contextualMenu.Open(position, options);
             }
+
+
         });
 
         this.mouseHandler.addMouseEventListener("mousemove", (position: Vec2D, event: MouseEvent) => {
@@ -192,6 +314,17 @@ export default class GeometryRenderer {
         this.mouseHandler.addMouseEventListener("mouseup", (position: Vec2D, event: MouseEvent) => {
             this.draggedPoint = null;
         });
+
+
+        this.AddPoint(new Vec2D(50, 50));
+        this.AddPoint(new Vec2D(200, 100));
+        this.AddPoint(new Vec2D(100, 200));
+
+        this.addLine(Array.from(Point.registry)[0], Array.from(Point.registry)[1]);
+        this.addLine(Array.from(Point.registry)[1], Array.from(Point.registry)[2]);
+        this.addLine(Array.from(Point.registry)[2], Array.from(Point.registry)[0]);
+
+        this.addAngle(Array.from(Point.registry)[0], Array.from(Line.registry)[0], Array.from(Line.registry)[2], this.AddTag("Delta", new Vec2D(50, 50)));
     }
 
     Render(context: CanvasRenderingContext2D): void {
@@ -200,11 +333,20 @@ export default class GeometryRenderer {
             const hovered = dist < Point.radius * 2.5;
             const selected = this.selectedPoints.has(point);
 
-            point.Render(context, hovered, selected);
+            point.Render(this.notesRenderer, context, hovered, selected);
         }
 
         for (const line of Line.registry) {
-            line.Render(context, false, false);
+            line.Render(this.notesRenderer, context, false, false);
+        }
+
+        for (const angle of Angle.registry) {
+            angle.Render(this.notesRenderer, context, false, false);
+        }
+
+        for (const tag of Tag.registry) {
+            const hovered = Vec2D.InBounds(this.mouseHandler!.position, tag.tagBounds!, tag.position);
+            tag.Render(this.notesRenderer, context, hovered, false);
         }
     }
 }

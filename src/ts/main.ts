@@ -1,16 +1,13 @@
 import Editor from "./app/editor";
 
-import Tokenizer from "./core/tokenizer";
 import MouseHandler from "./core/tools/mouse";
 import KeyboardHandler from "./core/tools/keyboard";
-import { Token } from "./core/tokenizer";
 
 import GeometryRenderer from "./rendering/geometry-renderer";
 import NotesRenderer from "./rendering/notes-renderer";
 
 class App {
     private editor: Editor;
-    private tokenizer: Tokenizer;
 
     private notesRenderer: NotesRenderer;
     private geometryRenderer: GeometryRenderer;
@@ -21,13 +18,12 @@ class App {
     private noteCanvas: HTMLCanvasElement | null = null;
     private noteContext: CanvasRenderingContext2D | null = null;
 
-    private tokenizedContent: Token[][] = [];
+    private content: string = "";
 
     constructor() {
         this.editor = new Editor((content) => this.HandleEditorChange(content));
-        this.tokenizer = new Tokenizer();
         this.notesRenderer = new NotesRenderer();
-        this.geometryRenderer = new GeometryRenderer();
+        this.geometryRenderer = new GeometryRenderer(this.notesRenderer);
     }
 
     ResizeCanvas() {
@@ -45,24 +41,24 @@ class App {
         await document.fonts.load(`24px Arial`);
 
         this.mouseHandler = new MouseHandler(this.noteCanvas!);
-        this.geometryRenderer.Initialize(this.mouseHandler, this.keyboardHandler, this.noteCanvas!);
+
+        this.notesRenderer.Initialize(this.noteCanvas!, this.noteContext!);
+        this.geometryRenderer.Initialize(this.mouseHandler, this.keyboardHandler, this.noteCanvas!, this.noteContext!);
+        this.editor.Initialize();
 
         this.ResizeCanvas();
         window.addEventListener("resize", this.ResizeCanvas.bind(this));
-
-        this.notesRenderer.Initialize(this.noteCanvas!, this.noteContext!);
-        this.editor.Initialize();
 
         this.loop();
     }
 
     private Render(): void {
-        this.notesRenderer.Render(this.tokenizedContent);
+        this.notesRenderer.Render(this.content);
         this.geometryRenderer.Render(this.noteContext!);
     }
 
     private HandleEditorChange(content: string): void {
-        this.tokenizedContent = this.tokenizer.Tokenize(content);
+        this.content = content;
     }
 
     private loop(): void {
