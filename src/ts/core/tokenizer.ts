@@ -80,6 +80,7 @@ export default class Tokenizer {
 
     private SCO: Operation[];
     private structures: Operation[];
+    private geometricFunctions: Operation[];
     private symbols: { [key: string]: string };
 
     constructor() {
@@ -95,6 +96,11 @@ export default class Tokenizer {
             new Operation(0, [1, 1, 1], "integral", "integral"),
             new Operation(0, [], "plus_minus", "pmus"),
         ];
+        this.geometricFunctions = [
+            new Operation(0, [1, 1], "Point", "Point"),
+            new Operation(0, [1, 1], "Line", "Line"),
+        ];
+
         this.symbols = {
             alpha: "α",
             Alpha: "Α",
@@ -203,6 +209,10 @@ export default class Tokenizer {
         this.HandleOperations(tokens, this.SCO, "operator", true);
     }
 
+    HandleGeometricFunctions(tokens: Token[]): void {
+        this.HandleOperations(tokens, this.geometricFunctions, "word");
+    }
+
     HandleStructures(tokens: Token[]): void {
         this.HandleOperations(tokens, this.structures, "word");
     }
@@ -258,6 +268,7 @@ export default class Tokenizer {
 
     InterpretTokens(tokens: Token[]): Token[] {
         this.HandleSymbols(tokens);
+        this.HandleGeometricFunctions(tokens);
         this.HandleStructures(tokens);
         this.HandleSCO(tokens);
 

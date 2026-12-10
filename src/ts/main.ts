@@ -19,6 +19,7 @@ class App {
     private noteContext: CanvasRenderingContext2D | null = null;
 
     private content: string = "";
+    private modified: boolean = false;
 
     constructor() {
         this.editor = new Editor((content) => this.HandleEditorChange(content));
@@ -53,16 +54,24 @@ class App {
     }
 
     private Render(): void {
-        this.notesRenderer.Render(this.content);
+        this.noteContext!.clearRect(0, 0, this.noteCanvas!.width, this.noteCanvas!.height);
+
+        if (this.modified) {
+            this.notesRenderer.Render(this.content);
+            this.modified = false;
+        }
+
         this.geometryRenderer.Render(this.noteContext!);
     }
 
     private HandleEditorChange(content: string): void {
         this.content = content;
+        this.modified = true;
     }
 
     private loop(): void {
         this.Render();
+
         requestAnimationFrame(this.loop.bind(this));
     }
 }

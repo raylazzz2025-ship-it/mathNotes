@@ -88,8 +88,6 @@ export default class NotesRenderer {
     Render(content: string, scale: number = 1): void {
         const lines = this.tokenizer.Tokenize(content);
 
-        this.context!.clearRect(0, 0, this.canvas!.width, this.canvas!.height);
-
         let lineBounds: Bounds[] = [];
         let linePosition = new Vec2D(0, 0);
 
@@ -105,6 +103,5 @@ export default class NotesRenderer {
 
             linePosition.y += lineBounds[i].height + defaultRenderConfig.lineSpacing * scale;
         }
-
     }
 }
