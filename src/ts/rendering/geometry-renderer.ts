@@ -20,7 +20,7 @@ export abstract class GeometricObject {
 export class Tag extends GeometricObject {
     static registry: Set<Tag> = new Set();
 
-    public readonly text: string;
+    public text: string;
     public position: Vec2D;
 
     public tokenizedTag: Token[] | null = null;
@@ -38,12 +38,11 @@ export class Tag extends GeometricObject {
         this.tagBounds = notesRenderer.layoutCalculator.EvaluateTokenBounds(context, this.tokenizedTag);
 
         console.log(this.tagBounds);
-
     }
 
     override Render(notesRenderer: NotesRenderer, context: CanvasRenderingContext2D, hovered: boolean, selected: boolean): void {
         if (!this.tokenizedTag || !this.tagBounds) return;
-        notesRenderer.RenderLine(this.tokenizedTag, context, this.tagBounds, this.position);
+        notesRenderer.RenderLine(this.tokenizedTag, context, this.tagBounds, this.position, 1);
 
         if (hovered) {
             context.beginPath();
@@ -164,6 +163,8 @@ export default class GeometryRenderer {
     private mode: EditingMode = "select";
 
     private draggedPoint: Point | null = null;
+    private draggedTag: Tag | null = null;
+    private dragOffset: Vec2D = Vec2D.Zero();
     private selectedPoints: Set<Point> = new Set();
 
     constructor(notesRenderer: NotesRenderer) {
@@ -225,6 +226,15 @@ export default class GeometryRenderer {
         return null;
     }
 
+    GetTagOnMousePosition(mousePosition: Vec2D): Tag | null {
+        const tags = Array.from(Tag.registry);
+        for (let i = tags.length - 1; i >= 0; i--) {
+            const tag = tags[i];
+            if (tag.tagBounds && Vec2D.InBounds(mousePosition, tag.tagBounds, tag.position)) return tag;
+        }
+        return null;
+    }
+
     Initialize(mouseHandler: MouseHandler, keyboardHandler: KeyboardHandler, canvas: HTMLCanvasElement, context: CanvasRenderingContext2D): void {
         this.contextualMenu.Initialize(canvas);
         this.mouseHandler = mouseHandler;
@@ -236,20 +246,37 @@ export default class GeometryRenderer {
         this.notesRenderer.Initialize(canvas, context);
 
         this.mouseHandler.addMouseEventListener("mousedown", (position: Vec2D, event: MouseEvent) => {
-            const point = this.GetPointOnMousePosition(position);
+            const tag = this.GetTagOnMousePosition(position);
+            const point = tag ? null : this.GetPointOnMousePosition(position);
 
             if (event.button === 0 && (!this.keyboardHandler?.isKeyPressed("Shift") || !point)) {
                 this.selectedPoints.clear();
             }
 
             if (point) {
-                this.draggedPoint = point;
+                if (event.button === 0) {
+                    this.draggedPoint = point;
+                    this.dragOffset = position.Substract(point.position);
+                }
 
                 this.selectedPoints.add(point);
+            } else if (tag && event.button === 0) {
+                this.draggedTag = tag;
+                this.dragOffset = position.Substract(tag.position);
             }
 
             if (event.button === 2) {
                 let options: { [key: string]: () => void } = {};
+
+                if (tag) {
+                    options[`Renommer le tag "${tag.text}"`] = () => {
+                        const newText = prompt("Nouveau nom du tag :", tag.text);
+                        if (newText !== null) {
+                            tag.text = newText;
+                            tag.Initialize(this.notesRenderer, this.context!);
+                        }
+                    };
+                }
 
                 if (this.selectedPoints.size > 0) {
                     options[`Supprimer le(s) point(s)`] = () => {
@@ -307,12 +334,15 @@ export default class GeometryRenderer {
 
         this.mouseHandler.addMouseEventListener("mousemove", (position: Vec2D, event: MouseEvent) => {
             if (this.draggedPoint) {
-                this.draggedPoint.position = position;
+                this.draggedPoint.position = position.Substract(this.dragOffset);
+            } else if (this.draggedTag) {
+                this.draggedTag.position = position.Substract(this.dragOffset);
             }
         });
 
         this.mouseHandler.addMouseEventListener("mouseup", (position: Vec2D, event: MouseEvent) => {
             this.draggedPoint = null;
+            this.draggedTag = null;
         });
 
 

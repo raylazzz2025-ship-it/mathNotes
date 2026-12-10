@@ -39,7 +39,7 @@ export class TokenLayoutCalculator {
         for (const token of tokens) {
             this.EvaluateSingleTokenBounds(context, token, scale);
 
-            bounds.width += token.bounds.width + defaultRenderConfig.tokenSpacing;
+            bounds.width += token.bounds.width + defaultRenderConfig.tokenSpacing * scale;
 
             if (token.bounds.underBaseline > bounds.underBaseline) {
                 bounds.underBaseline = token.bounds.underBaseline;

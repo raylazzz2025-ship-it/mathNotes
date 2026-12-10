@@ -5,7 +5,7 @@ const defaultRenderConfig: RenderConfig = {
     fontSize: 20,
     tokenSpacing: 4,
     lineSpacing: 10,
-    debug: true,
+    debug: false,
 };
 
 defaultRenderConfig.tokenSpacing *= defaultRenderConfig.fontSize / 24;

@@ -69,17 +69,23 @@ export default class NotesRenderer {
         context.stroke();
     }
 
-    public RenderLine(lineTokens: Token[], context: CanvasRenderingContext2D, lineBounds: Bounds, position: Vec2D = new Vec2D(0, 0)): void {
+    public RenderLine(
+        lineTokens: Token[],
+        context: CanvasRenderingContext2D,
+        lineBounds: Bounds,
+        position: Vec2D = new Vec2D(0, 0),
+        scale: number = 1,
+    ): void {
         let tokenPosition = new Vec2D(position.x, position.y + lineBounds.baseLine);
 
         for (const token of lineTokens) {
-            this.RenderToken(token, context, tokenPosition, 2);
+            this.RenderToken(token, context, tokenPosition, scale);
 
-            tokenPosition.x += token.bounds.width + defaultRenderConfig.tokenSpacing;
+            tokenPosition.x += token.bounds.width + defaultRenderConfig.tokenSpacing * scale;
         }
     }
 
-    Render(content: string): void {
+    Render(content: string, scale: number = 1): void {
         const lines = this.tokenizer.Tokenize(content);
 
         this.context!.clearRect(0, 0, this.canvas!.width, this.canvas!.height);
@@ -88,16 +94,17 @@ export default class NotesRenderer {
         let linePosition = new Vec2D(0, 0);
 
         for (const lineTokens of lines) {
-            lineBounds.push(this.layoutCalculator.EvaluateTokenBounds(this.context!, lineTokens));
+            lineBounds.push(this.layoutCalculator.EvaluateTokenBounds(this.context!, lineTokens, scale));
         }
 
         for (let i = 0; i < lines.length; i++) {
             const lineTokens = lines[i];
 
             lineBounds[i].baseLine = linePosition.y + lineBounds[i].overBaseline;
-            this.RenderLine(lineTokens, this.context!, lineBounds[i]);
+            this.RenderLine(lineTokens, this.context!, lineBounds[i], new Vec2D(0, 0), scale);
 
-            linePosition.y += lineBounds[i].height + defaultRenderConfig.lineSpacing;
+            linePosition.y += lineBounds[i].height + defaultRenderConfig.lineSpacing * scale;
         }
+
     }
 }

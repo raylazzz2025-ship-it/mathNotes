@@ -9,6 +9,7 @@ const TOKENS: Record<string, TokenHandler> = {
         numericData: {},
         anyTypeData: {},
         Evaluate: function (context, token, scale) {
+            context.textBaseline = "middle";
             context.font = `${defaultRenderConfig.fontSize * scale}px Arial`;
             let content = (token.content as string) || " ";
 
@@ -41,8 +42,8 @@ const TOKENS: Record<string, TokenHandler> = {
                 base.bounds.width + name.bounds.width,
                 base.bounds.overBaseline,
                 base.bounds.underBaseline +
-                    name.bounds.height -
-                    (name.bounds.height > 0 ? TOKENS.Variable.numericData.verticalOffset * scale : 0),
+                name.bounds.height -
+                (name.bounds.height > 0 ? TOKENS.Variable.numericData.verticalOffset * scale : 0),
                 0,
             );
         },
@@ -55,8 +56,8 @@ const TOKENS: Record<string, TokenHandler> = {
                 new Vec2D(
                     base.bounds.width,
                     base.bounds.underBaseline +
-                        name.bounds.overBaseline -
-                        TOKENS.Variable.numericData.verticalOffset * scale,
+                    name.bounds.overBaseline -
+                    TOKENS.Variable.numericData.verticalOffset * scale,
                 ),
             );
 
@@ -170,7 +171,7 @@ const TOKENS: Record<string, TokenHandler> = {
 
             for (const subToken of token.content as Token[]) {
                 this.RenderToken(subToken, context, tokenPosition, scale);
-                tokenPosition.x += subToken.bounds.width + defaultRenderConfig.tokenSpacing;
+                tokenPosition.x += subToken.bounds.width + defaultRenderConfig.tokenSpacing * scale;
             }
 
             if (token.tag === ")") {
@@ -302,7 +303,7 @@ const TOKENS: Record<string, TokenHandler> = {
             const content = token.content[2] as Token;
 
             const sumSymbolSize = TOKENS.Sum.anyTypeData.iconSize.Multiply(scale);
-            const leftPartWidth = sumSymbolSize.x + Math.max(stop.bounds.width, start.bounds.width);
+            const leftPartWidth = Math.max(sumSymbolSize.x, stop.bounds.width, start.bounds.width);
 
             const width = leftPartWidth + content.bounds.width + defaultRenderConfig.tokenSpacing;
 

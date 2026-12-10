@@ -10,6 +10,7 @@ export class CanvasDrawer {
         size: number = defaultRenderConfig.fontSize,
     ): void {
         context.font = `${size}px Arial`;
+        context.textBaseline = "middle";
         context.fillStyle = color;
         context.fillText(text, position.x, position.y);
     }
